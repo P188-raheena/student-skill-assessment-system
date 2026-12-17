@@ -1,4 +1,4 @@
-const API = "http://localhost:8080/api/auth";
+const API = "https://student-skill-assessment-system-fcqe.onrender.com/api/auth";
 
 const loginTab = document.getElementById("loginTab");
 const registerTab = document.getElementById("registerTab");
