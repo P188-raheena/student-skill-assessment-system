@@ -26,17 +26,14 @@ public class OtpService {
     private final SecureRandom random = new SecureRandom();
 
     public OtpService(
-            RestClient.Builder restClientBuilder,
-            @Value("${resend.api.key}") String resendApiKey,
-            @Value("${resend.from}") String senderEmail) {
+        @Value("${resend.api.key}") String resendApiKey,
+        @Value("${resend.from}") String senderEmail) {
 
-        this.restClient = restClientBuilder
-                .baseUrl("https://api.resend.com")
-                .build();
+    this.restClient = RestClient.create("https://api.resend.com");
 
-        this.resendApiKey = resendApiKey;
-        this.senderEmail = senderEmail;
-    }
+    this.resendApiKey = resendApiKey;
+    this.senderEmail = senderEmail;
+}
 
     public String generateOtp(String email) {
 
