@@ -55,9 +55,9 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(List.of(
-                "https://student-skill-assessment-frontend.onrender.com",
-                "https://p188-raheena.github.io"
-        ));
+    "https://student-skill-assessment-frontend.onrender.com",
+    "https://p188-raheena.github.io"
+));
 
         configuration.setAllowedMethods(List.of(
                 "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"
