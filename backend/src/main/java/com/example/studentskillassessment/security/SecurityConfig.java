@@ -1,4 +1,7 @@
+
 package com.example.studentskillassessment.security;
+
+import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +15,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
 @Configuration
 public class SecurityConfig {
 
@@ -19,9 +26,7 @@ public class SecurityConfig {
 
     public SecurityConfig(
             CustomUserDetailsService customUserDetailsService) {
-
-        this.customUserDetailsService =
-                customUserDetailsService;
+        this.customUserDetailsService = customUserDetailsService;
     }
 
     @Bean
@@ -31,16 +36,10 @@ public class SecurityConfig {
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
-
         DaoAuthenticationProvider provider =
-                new DaoAuthenticationProvider(
-                        customUserDetailsService
-                );
+                new DaoAuthenticationProvider(customUserDetailsService);
 
-        provider.setPasswordEncoder(
-                passwordEncoder()
-        );
-
+        provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }
 
@@ -48,8 +47,35 @@ public class SecurityConfig {
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration)
             throws Exception {
-
         return configuration.getAuthenticationManager();
+    }
+
+    // CORS configuration
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(
+                List.of("https://p188-raheena.github.io")
+        );
+
+        configuration.setAllowedMethods(
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        );
+
+        configuration.setAllowedHeaders(
+                List.of("*")
+        );
+
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
     }
 
     @Bean
@@ -57,11 +83,10 @@ public class SecurityConfig {
             HttpSecurity http) throws Exception {
 
         http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
 
-            .authenticationProvider(
-                    authenticationProvider()
-            )
+            .authenticationProvider(authenticationProvider())
 
             .sessionManagement(session ->
                 session.sessionCreationPolicy(
@@ -70,29 +95,27 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
- // Swagger / OpenAPI
-    .requestMatchers(
-        "/swagger-ui/**",
-        "/v3/api-docs/**"
-    ).permitAll()
-                // OTP and login endpoints
-               .requestMatchers(
-    "/api/auth/send-otp",
-    "/api/auth/verify-otp",
-    "/api/auth/register",
-    "/api/auth/login"
-).permitAll()
-                // Student endpoints
+
+                .requestMatchers(
+                    "/swagger-ui/**",
+                    "/v3/api-docs/**"
+                ).permitAll()
+
+                .requestMatchers(
+                    "/api/auth/send-otp",
+                    "/api/auth/verify-otp",
+                    "/api/auth/register",
+                    "/api/auth/login"
+                ).permitAll()
+
                 .requestMatchers(
                     "/api/students/**"
                 ).permitAll()
 
-                // Admin endpoints
                 .requestMatchers(
                     "/api/admin/**"
                 ).hasRole("ADMIN")
 
-                // All remaining endpoints
                 .anyRequest().authenticated()
             );
 
