@@ -6,9 +6,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 @Service
 public class OtpService {
@@ -19,21 +19,13 @@ public class OtpService {
     private final Set<String> verifiedEmails =
             ConcurrentHashMap.newKeySet();
 
-    private final RestClient restClient;
-    private final String resendApiKey;
-    private final String senderEmail;
+    private final JavaMailSender mailSender;
 
     private final SecureRandom random = new SecureRandom();
 
-    public OtpService(
-        @Value("${resend.api.key}") String resendApiKey,
-        @Value("${resend.from}") String senderEmail) {
-
-    this.restClient = RestClient.create("https://api.resend.com");
-
-    this.resendApiKey = resendApiKey;
-    this.senderEmail = senderEmail;
-}
+    public OtpService(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
 
     public String generateOtp(String email) {
 
@@ -46,22 +38,20 @@ public class OtpService {
                 random.nextInt(1000000)
         );
 
-        Map<String, Object> request = Map.of(
-                "from", senderEmail,
-                "to", new String[]{email},
-                "subject", "Student Skill Assessment - Email Verification OTP",
-                "text", "Hello,\n\nYour verification OTP is:\n\n"
-                        + otp
-                        + "\n\nRegards,\nStudent Skill Assessment Team"
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setTo(email);
+        message.setSubject(
+                "Student Skill Assessment - Email Verification OTP"
         );
 
-        restClient.post()
-                .uri("/emails")
-                .header("Authorization", "Bearer " + resendApiKey)
-                .header("Content-Type", "application/json")
-                .body(request)
-                .retrieve()
-                .toBodilessEntity();
+        message.setText(
+                "Hello,\n\nYour verification OTP is:\n\n"
+                + otp
+                + "\n\nRegards,\nStudent Skill Assessment Team"
+        );
+
+        mailSender.send(message);
 
         otpStorage.put(email, otp);
 
