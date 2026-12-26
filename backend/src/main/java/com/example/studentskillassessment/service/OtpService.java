@@ -6,8 +6,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.client.RestClient;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,13 +20,15 @@ public class OtpService {
     private final Set<String> verifiedEmails =
             ConcurrentHashMap.newKeySet();
 
-    private final JavaMailSender mailSender;
+    private final RestClient restClient = RestClient.create();
+
+    @Value("${brevo.api.key}")
+    private String apiKey;
+
+    @Value("${brevo.sender}")
+    private String sender;
 
     private final SecureRandom random = new SecureRandom();
-
-    public OtpService(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
-    }
 
     public String generateOtp(String email) {
 
@@ -38,20 +41,17 @@ public class OtpService {
                 random.nextInt(1000000)
         );
 
-        SimpleMailMessage message = new SimpleMailMessage();
-
-        message.setTo(email);
-        message.setSubject(
-                "Student Skill Assessment - Email Verification OTP"
-        );
-
-        message.setText(
-                "Hello,\n\nYour verification OTP is:\n\n"
-                + otp
-                + "\n\nRegards,\nStudent Skill Assessment Team"
-        );
-
-        mailSender.send(message);
+        restClient.post()
+                .uri("https://api.brevo.com/v3/smtp/email")
+                .header("api-key", apiKey)
+                .header("Content-Type", "application/json")
+                .body(Map.of(
+                        "sender", Map.of("email", sender, "name", "SSAS Team"),
+                        "to", List.of(Map.of("email", email)),
+                        "subject", "Student Skill Assessment - Email Verification OTP",
+                        "textContent", "Hello,\n\nYour verification OTP is: " + otp))
+                .retrieve()
+                .toBodilessEntity();
 
         otpStorage.put(email, otp);
 
